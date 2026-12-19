@@ -2,13 +2,14 @@ name: Build Receptionist AI Android APK
 
 on:
   push:
+    branches: [main]
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -21,16 +22,31 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        run: gradle -p android :app:assembleDebug
-      - name: Upload APK
+        working-directory: android
+        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Receptionist-AI-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0-build${{ github.run_number }}
+          name: Receptionist AI Android MVP v0.1.0 (build ${{ github.run_number }})
+          body: |
+            Debug APK for testing. This is an MVP, not a production-ready receptionist.
+            Android call screening does not automatically answer cellular calls.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
